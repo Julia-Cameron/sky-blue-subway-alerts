@@ -1,19 +1,14 @@
-import React from 'react';
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
+import { Navigate } from "react-router-dom";
 
-const ProtectedRoute = ({ children, requiredRole }) => {
-    const { user, isAuthenticated } = useAuth();
+export default function ProtectedRoute({ children }) {
+    const token = localStorage.getItem('token');
 
-    if (!isAuthenticated) {
-        return <Navigate to="/log-in" replace />;
-    }
-
-    if (requiredRole && user.role !== requiredRole) {
+    // Check if token is missing, null, undefined, or empty string
+    if (!token || token === "undefined" || token === "null") {
+        // Clear out invalid residue and redirect to login
+        localStorage.removeItem('token');
         return <Navigate to="/" replace />;
     }
 
     return children;
-};
-
-export default ProtectedRoute;
+}

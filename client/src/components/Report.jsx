@@ -1,52 +1,564 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { voteOnReport, fetchLines, fetchStationsByLine } from "../services/reportServices";
 
-export default function Report({ title, description, lineNumber, lineStation, date, userOwnsThis, confirmedCount }) {
-    const [stillHappening, setStillHappening] = useState(confirmedCount);
-    const [alreadyClicked, setAlreadyClicked] = useState(false);
-    const userOwned = userOwnsThis;
+// Helper function to format dates into relative time
+function formatRelativeTime(dateString) {
+    if (!dateString) return "Today";
+    
+    const now = new Date();
+    const eventDate = new Date(dateString);
+    const diffInSeconds = Math.floor((now - eventDate) / 1000);
 
-    const navigate = useNavigate(); // Initialize the navigate function
-
-    // Handle the "Still Happening" button click and ensures that the user can only click it once per report
-    function handleStillHappening() {
-        if (alreadyClicked) {
-            return;
-        }
-        setStillHappening((count) => count + 1);
-        setAlreadyClicked(true);
+    if (diffInSeconds < 60) {
+        return "Just now";
     }
+    
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    if (diffInMinutes < 60) {
+        return `${diffInMinutes} ${diffInMinutes === 1 ? 'min' : 'mins'} ago`;
+    }
+    
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) {
+        return `${diffInHours} ${diffInHours === 1 ? 'hour' : 'hours'} ago`;
+    }
+    
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays === 1) {
+        return "1 day ago";
+    }
+    
+    if (diffInDays < 30) {
+        return `${diffInDays} days ago`;
+    }
+    
+    return eventDate.toLocaleDateString();
+}
 
-    // Handle the "Edit Report" button click which sends the user to the edit report page with the report's data passed as state
-    function handleEditReport() {
-        navigate("/edit-report", { state: { title, description, lineNumber, lineStation, date } });
+export default function Report({ id, title, description, lineNumber, lineStation, date, userOwnsThis, confirmedCount, voters, createdBy, onReportUpdated }) {
+    const [stillHappening, setStillHappening] = useState(confirmedCount || 0);
+    const [loadingVote, setLoadingVote] = useState(false);
+    
+    // Modal & Edit state
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [editTitle, setEditTitle] = useState(title || "");
+    const [editDescription, setEditDescription] = useState(description || "");
+    
+    // Extract initial line & station IDs if passed as objects or strings
+    const initialLineId = typeof lineNumber === 'object' ? lineNumber?._id : lineNumber;
+    const initialStationId = typeof lineStation === 'object' ? lineStation?._id : lineStation;
+
+    const [editLine, setEditLine] = useState(initialLineId || "");
+    const [editStation, setEditStation] = useState(initialStationId || "");
+
+    const [lines, setLines] = useState([]);
+    const [stations, setStations] = useState([]);
+    const [loadingStations, setLoadingStations] = useState(false);
+    const [isUpdating, setIsUpdating] = useState(false);
+    const [modalError, setModalError] = useState("");
+    
+    const currentUserId = localStorage.getItem('userId');
+    const [hasVoted, setHasVoted] = useState(
+        Array.isArray(voters) && currentUserId 
+            ? voters.some(voterId => voterId.toString() === currentUserId.toString()) 
+            : false
+    );
+
+    // Robust ownership check supporting both prop flag and ID comparison
+    const creatorId = typeof createdBy === 'object' ? createdBy?._id : createdBy;
+    const userOwned = userOwnsThis || (creatorId && currentUserId && creatorId.toString() === currentUserId.toString());
+
+    // Fetch lines when opening modal
+    useEffect(() => {
+        if (!showEditModal) return;
+
+        const loadLines = async () => {
+            try {
+                const data = await fetchLines();
+                setLines(Array.isArray(data) ? data : []);
+            } catch (err) {
+                console.error("Error loading lines for edit:", err);
+            }
+        };
+        loadLines();
+    }, [showEditModal]);
+
+    // Fetch stations when editLine changes (only fetch when line is valid)
+    useEffect(() => {
+        if (!editLine) return;
+
+        let isMounted = true;
+        const loadStations = async () => {
+            try {
+                setLoadingStations(true);
+                const data = await fetchStationsByLine(editLine);
+                if (isMounted) {
+                    setStations(Array.isArray(data) ? data : []);
+                }
+            } catch (err) {
+                console.error("Error loading stations for edit:", err);
+                if (isMounted) {
+                    setStations([]);
+                }
+            } finally {
+                if (isMounted) {
+                    setLoadingStations(false);
+                }
+            }
+        };
+
+        loadStations();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [editLine]);
+
+    // Handle line change and clear station cleanly without effect lint warnings
+    const handleLineEditChange = (e) => {
+        const selectedLineId = e.target.value;
+        setEditLine(selectedLineId);
+        setEditStation("");
+        if (!selectedLineId) {
+            setStations([]);
+        }
     };
 
-    return (
-        <div className="card" style={{ width: 'fit-content', margin: 'auto', marginBottom: '16px' }}>
-            {/* Render the report's information Line -> Title -> OwnsThis? -> Description -> Line Station -> Date */}
-            <div style={{ display: 'flex', flexDirection: 'row', height: 'fit-content', width: '30vw' }}>
-                <div className="line" style={{ marginRight: '64px' }}>{lineNumber}</div>
+    async function handleStillHappening() {
+        if (loadingVote || hasVoted) return;
 
-                <div style={{ alignSelf: 'center', width: '30vw' }}>
-                    <b>{title}</b><br></br>
-                    {userOwnsThis ? (
-                        <span className="chip yours" style={{ height: 'fit-content', marginTop: '16px' }}>Your report</span>
-                    ) : null}
-                    <p>{description}</p>
-                    <p>{lineStation}</p>
-                    <p>Reported {date}</p>
+        try {
+            setLoadingVote(true);
+            const result = await voteOnReport(id);
+            setStillHappening(result.votes);
+            setHasVoted(true);
+        } catch (err) {
+            alert(err.message || "Could not record vote. Try again.");
+        } finally {
+            setLoadingVote(false);
+        }
+    }
+
+    async function handleUpdateSubmit(e) {
+        e.preventDefault();
+        setModalError("");
+        setIsUpdating(true);
+
+        try {
+            if (onReportUpdated) {
+                await onReportUpdated(id, { 
+                    title: editTitle, 
+                    description: editDescription,
+                    line: editLine,
+                    station: editStation
+                });
+            }
+            setShowEditModal(false);
+        } catch (err) {
+            setModalError(err.message || "Failed to update report");
+        } finally {
+            setIsUpdating(false);
+        }
+    }
+
+    const displayLine = typeof lineNumber === 'object' ? lineNumber?.name || lineNumber?.number : (lineNumber || 'Line 1');
+    const displayStation = typeof lineStation === 'object' ? lineStation?.name : (lineStation || 'Main Station');
+
+    // Ensure displayTitle strictly falls back to "Transit Delay" and never maps to description
+    const displayTitle = title && title.trim() !== "" ? title : "Transit Delay";
+
+    return (
+        <div className="report-card">
+            <div className="report-content">
+                <div className="report-line-badge">
+                    {displayLine}
                 </div>
-                
-                {/* Indicates whether the report is still active or not */}
-                <span className="chip bad" style={{ height: 'fit-content', marginTop: '16px' }}>Active</span>
+
+                <div className="report-details">
+                    <div className="report-header-row">
+                        <b className="report-title">{displayTitle}</b>
+                        <span className="badge-active">Active</span>
+                    </div>
+
+                    {userOwned && (
+                        <span className="chip yours">Your report</span>
+                    )}
+
+                    <p className="report-desc">{description || "No description provided."}</p>
+                    <p className="report-station">Station: {displayStation}</p>
+                    <p className="report-date">Reported: {formatRelativeTime(date)}</p>
+                </div>
             </div>
             
-            {/* Render the "Still Happening" button for all signed-in users and the "Edit Report" button if the user owns the report */}
-            <button className="btn primary" style={{ display: 'block', width: '30vw', marginBottom: '8px' }} onClick={handleStillHappening}>Still Happening {stillHappening}</button>
-            {userOwnsThis ? (
-                <button className="btn secondary" style={{ display: 'block', width: '30vw' }} onClick={handleEditReport}>Edit Report</button>
-            ) : null}
+            <div className="report-actions">
+                <button 
+                    className={`btn-like ${hasVoted ? 'voted' : ''}`}
+                    onClick={handleStillHappening}
+                    disabled={loadingVote || hasVoted}
+                >
+                    <svg 
+                        className="heart-icon" 
+                        viewBox="0 0 24 24" 
+                        width="20" 
+                        height="20" 
+                        strokeWidth="2" 
+                        fill={hasVoted ? "#FF2D55" : "none"}
+                        stroke={hasVoted ? "#FF2D55" : "currentColor"}
+                    >
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                    <span>Still Happening · <b>{stillHappening}</b> {stillHappening === 1 ? 'like' : 'likes'}</span>
+                </button>
+
+                {userOwned && (
+                    <button className="btn secondary full-width" onClick={() => setShowEditModal(true)}>
+                        Edit Report
+                    </button>
+                )}
+            </div>
+
+            {/* Edit Report Modal */}
+            {showEditModal && (
+                <div className="modal-overlay">
+                    <div className="modal-content">
+                        <div className="modal-header">
+                            <h3>Edit Report</h3>
+                            <button className="modal-close-btn" onClick={() => setShowEditModal(false)}>&times;</button>
+                        </div>
+
+                        {modalError && <div className="error-banner">{modalError}</div>}
+
+                        <form onSubmit={handleUpdateSubmit} className="modal-form">
+                            <div className="form-group">
+                                <label className="input-label">Title</label>
+                                <input 
+                                    className="form-input"
+                                    type="text"
+                                    value={editTitle}
+                                    onChange={(e) => setEditTitle(e.target.value)}
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-row-grid">
+                                <div className="form-group">
+                                    <label className="input-label">Line</label>
+                                    <select 
+                                        className="form-input form-select"
+                                        value={editLine}
+                                        onChange={handleLineEditChange}
+                                        required
+                                    >
+                                        <option value="">Select a line</option>
+                                        {lines.map((l) => (
+                                            <option key={l._id} value={l._id}>
+                                                {l.name} {l.number ? `(Line ${l.number})` : ''}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="form-group">
+                                    <label className="input-label">Station</label>
+                                    <select 
+                                        className="form-input form-select"
+                                        value={editStation}
+                                        onChange={(e) => setEditStation(e.target.value)}
+                                        disabled={!editLine || loadingStations}
+                                        required
+                                    >
+                                        <option value="">
+                                            {!editLine 
+                                                ? "Select a line first" 
+                                                : loadingStations 
+                                                    ? "Loading stations..." 
+                                                    : "Select a station"}
+                                        </option>
+                                        {stations.map((s) => (
+                                            <option key={s._id} value={s._id}>
+                                                {s.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="form-group">
+                                <label className="input-label">Description / What happened?</label>
+                                <textarea 
+                                    className="form-input form-textarea"
+                                    value={editDescription}
+                                    onChange={(e) => setEditDescription(e.target.value)}
+                                    required
+                                />
+                            </div>
+
+                            <div className="modal-actions-row">
+                                <button type="button" className="btn secondary" onClick={() => setShowEditModal(false)}>
+                                    Cancel
+                                </button>
+                                <button type="submit" className="submit-btn" disabled={isUpdating}>
+                                    {isUpdating ? "Saving..." : "Save Changes"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            <style>{`
+                .report-card {
+                    background-color: #FFFFFF;
+                    border-radius: 16px;
+                    padding: 16px;
+                    margin: 0 auto 16px auto;
+                    width: 100%;
+                    max-width: 600px;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+                    box-sizing: border-box;
+                }
+                .report-content {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                }
+                .report-line-badge {
+                    background-color: #007AFF15;
+                    color: #007AFF;
+                    padding: 6px 12px;
+                    border-radius: 8px;
+                    font-weight: 600;
+                    font-size: 14px;
+                    align-self: flex-start;
+                }
+                .report-header-row {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: flex-start;
+                    gap: 8px;
+                }
+                .report-title {
+                    font-size: 16px;
+                    color: #1C1C1E;
+                }
+                .report-details {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 4px;
+                    flex: 1;
+                }
+                .report-desc {
+                    color: #3A3A3C;
+                    margin: 6px 0;
+                    font-size: 14px;
+                    line-height: 1.4;
+                }
+                .report-station, .report-date {
+                    color: #8E8E93;
+                    font-size: 13px;
+                    margin: 0;
+                }
+                .badge-active {
+                    background-color: #FF3B3015;
+                    color: #FF3B30;
+                    padding: 4px 8px;
+                    border-radius: 6px;
+                    font-size: 12px;
+                    font-weight: 600;
+                    white-space: nowrap;
+                }
+                .chip.yours {
+                    background-color: #34C75915;
+                    color: #34C759;
+                    padding: 2px 8px;
+                    border-radius: 6px;
+                    font-size: 11px;
+                    font-weight: 600;
+                    display: inline-block;
+                    width: fit-content;
+                    margin-bottom: 4px;
+                }
+                .report-actions {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    margin-top: 14px;
+                    border-top: 1px solid #E5E5EA;
+                    padding-top: 12px;
+                }
+                .btn-like {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                    width: 100%;
+                    padding: 10px 16px;
+                    border-radius: 10px;
+                    font-weight: 500;
+                    font-size: 14px;
+                    cursor: pointer;
+                    background-color: #F2F2F7;
+                    color: #1C1C1E;
+                    border: 1px solid #E5E5EA;
+                    transition: all 0.2s ease;
+                }
+                .btn-like:hover:not(:disabled) {
+                    background-color: #E5E5EA;
+                }
+                .btn-like.voted {
+                    background-color: #FF2D5515;
+                    color: #FF2D55;
+                    border-color: #FF2D5530;
+                }
+                .heart-icon {
+                    transition: transform 0.2s ease;
+                }
+                .btn-like:active .heart-icon {
+                    transform: scale(1.3);
+                }
+                .full-width {
+                    width: 100%;
+                    padding: 10px 16px;
+                    border-radius: 10px;
+                    font-weight: 500;
+                    font-size: 14px;
+                    cursor: pointer;
+                    border: none;
+                }
+                .btn.secondary {
+                    background-color: #E5E5EA;
+                    color: #1C1C1E;
+                    padding: 10px 16px;
+                    border-radius: 10px;
+                    font-weight: 500;
+                    font-size: 14px;
+                    border: none;
+                    cursor: pointer;
+                }
+                /* Modal Styling */
+                .modal-overlay {
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    background-color: rgba(0, 0, 0, 0.5);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 1000;
+                    padding: 20px;
+                }
+                .modal-content {
+                    background-color: #FFFFFF;
+                    border-radius: 20px;
+                    padding: 24px;
+                    width: 100%;
+                    max-width: 480px;
+                    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+                }
+                .modal-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 16px;
+                }
+                .modal-header h3 {
+                    margin: 0;
+                    font-size: 18px;
+                    color: #1C1C1E;
+                }
+                .modal-close-btn {
+                    background: none;
+                    border: none;
+                    font-size: 24px;
+                    cursor: pointer;
+                    color: #8E8E93;
+                }
+                .modal-form {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                }
+                .form-group {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                }
+                .input-label {
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: #3A3A3C;
+                }
+                .form-input {
+                    padding: 10px 12px;
+                    border-radius: 10px;
+                    border: 1px solid #C7C7CC;
+                    background-color: #F9F9F9;
+                    font-size: 14px;
+                    color: #1C1C1E;
+                    outline: none;
+                }
+                .form-input:focus {
+                    border-color: #007AFF;
+                    background-color: #FFFFFF;
+                }
+                .form-select {
+                    appearance: none;
+                    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+                    background-repeat: no-repeat;
+                    background-position: right 12px center;
+                    background-size: 16px;
+                    padding-right: 36px;
+                }
+                .form-row-grid {
+                    display: grid;
+                    grid-template-columns: 1fr;
+                    gap: 14px;
+                }
+                .form-textarea {
+                    min-height: 90px;
+                    resize: vertical;
+                    font-family: inherit;
+                }
+                .modal-actions-row {
+                    display: flex;
+                    gap: 10px;
+                    margin-top: 8px;
+                }
+                .modal-actions-row button {
+                    flex: 1;
+                }
+                .submit-btn {
+                    padding: 10px 16px;
+                    border-radius: 10px;
+                    background-color: #007AFF;
+                    color: #FFFFFF;
+                    border: none;
+                    font-size: 14px;
+                    font-weight: 600;
+                    cursor: pointer;
+                }
+                .submit-btn:hover:not(:disabled) {
+                    background-color: #005ec4;
+                }
+                .error-banner {
+                    padding: 10px;
+                    background-color: rgba(255, 59, 48, 0.1);
+                    color: #FF3B30;
+                    border-radius: 8px;
+                    font-size: 13px;
+                    margin-bottom: 12px;
+                }
+                @media (min-width: 768px) {
+                    .report-card { padding: 20px; }
+                    .report-content { flex-direction: row; align-items: flex-start; gap: 20px; }
+                    .report-line-badge { min-width: 70px; text-align: center; }
+                    .report-actions { flex-direction: row; justify-content: flex-end; align-items: center; }
+                    .btn-like, .full-width { width: auto; min-width: 180px; }
+                    .form-row-grid { grid-template-columns: 1fr 1fr; }
+                }
+            `}</style>
         </div>
     );
 }
