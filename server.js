@@ -65,18 +65,18 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
-const MONGO_URL = process.env.MONGO_URI;
+const MONGO_URI = process.env.MONGO_URI || process.env.MONGO_URL;
 
 let server;
 
 async function startServer() {
   if (!MONGO_URI) {
-    console.error('Missing required environment variable: MONGO_URL');
+    console.error('Missing required environment variable: MONGO_URI');
     process.exit(1);
   }
 
   try {
-    await mongoose.connect(MONGO_URL);
+    await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB successfully.');
 
     server = app.listen(PORT, () => {
