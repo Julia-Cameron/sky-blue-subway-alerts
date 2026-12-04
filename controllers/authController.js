@@ -103,3 +103,25 @@ exports.signin = async (req, res) => {
         return res.status(500).json({ message: 'Something went wrong. Please try again.' });
     }
 };
+
+// GET /api/auth/me
+exports.getMe = async (req, res) => {
+    try {
+        const userId = req.user?.id || req.user?._id;
+        if (!userId) {
+            return res.status(401).json({ message: 'Not authenticated.' });
+        }
+
+        const user = await User.findById(userId).select('name email role');
+        if (!user) {
+            return res.status(404).json({ message: 'User not found.' });
+        }
+
+        return res.status(200).json({
+            user: toPublicUser(user),
+        });
+    } catch (err) {
+        console.error('getMe error:', err);
+        return res.status(500).json({ message: 'Something went wrong. Please try again.' });
+    }
+};
