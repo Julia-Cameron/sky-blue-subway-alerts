@@ -1,6 +1,54 @@
 import { useState, useEffect } from "react";
 import { voteOnReport, fetchLines, fetchStationsByLine } from "../services/reportServices";
 
+function decodeJwtPayload(token) {
+    try {
+        const parts = token.split(".");
+        if (parts.length !== 3) return null;
+        const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const json = decodeURIComponent(
+            atob(base64)
+                .split("")
+                .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+                .join("")
+        );
+        return JSON.parse(json);
+    } catch {
+        return null;
+    }
+}
+
+function getResolvedCurrentUser() {
+    let parsedUser = null;
+    try {
+        const rawUser = localStorage.getItem("user");
+        if (rawUser) parsedUser = JSON.parse(rawUser);
+    } catch {
+        parsedUser = null;
+    }
+
+    const token = localStorage.getItem("token");
+    const jwtPayload = token ? decodeJwtPayload(token) : null;
+
+    const userId =
+        localStorage.getItem("userId") ||
+        parsedUser?._id ||
+        parsedUser?.id ||
+        parsedUser?.userId ||
+        jwtPayload?.userId ||
+        jwtPayload?.id ||
+        jwtPayload?.sub ||
+        null;
+
+    const email =
+        localStorage.getItem("userEmail") ||
+        parsedUser?.email ||
+        jwtPayload?.email ||
+        null;
+
+    return { userId, email };
+}
+
 // Helper function to format dates into relative time
 function formatRelativeTime(dateString) {
     if (!dateString) return "Today";
@@ -35,9 +83,23 @@ function formatRelativeTime(dateString) {
     return eventDate.toLocaleDateString();
 }
 
-export default function Report({ id, title, description, lineNumber, lineStation, date, userOwnsThis, confirmedCount, voters, createdBy, onReportUpdated }) {
+export default function Report({
+    id,
+    title,
+    description,
+    lineNumber,
+    lineStation,
+    date,
+    userOwnsThis,
+    confirmedCount,
+    voters,
+    createdBy,
+    onReportUpdated,
+    onReportDeleted,
+}) {
     const [stillHappening, setStillHappening] = useState(confirmedCount || 0);
     const [loadingVote, setLoadingVote] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
     
     // Modal & Edit state
     const [showEditModal, setShowEditModal] = useState(false);
@@ -57,16 +119,38 @@ export default function Report({ id, title, description, lineNumber, lineStation
     const [isUpdating, setIsUpdating] = useState(false);
     const [modalError, setModalError] = useState("");
     
-    const currentUserId = localStorage.getItem('userId');
+    const { userId: currentUserId, email: currentUserEmail } = getResolvedCurrentUser();
     const [hasVoted, setHasVoted] = useState(
         Array.isArray(voters) && currentUserId 
             ? voters.some(voterId => voterId.toString() === currentUserId.toString()) 
             : false
     );
 
-    // Robust ownership check supporting both prop flag and ID comparison
-    const creatorId = typeof createdBy === 'object' ? createdBy?._id : createdBy;
-    const userOwned = userOwnsThis || (creatorId && currentUserId && creatorId.toString() === currentUserId.toString());
+    // Ownership check supporting explicit flag, creator object/string ID, or email fallback
+    const creatorObj = typeof createdBy === 'object' && createdBy !== null ? createdBy : null;
+    const creatorId = creatorObj?._id || creatorObj?.id || createdBy;
+    const creatorEmail = creatorObj?.email;
+
+    const matchesId = Boolean(
+        creatorId &&
+        currentUserId &&
+        creatorId.toString() === currentUserId.toString()
+    );
+    const matchesEmail = Boolean(
+        creatorEmail &&
+        currentUserEmail &&
+        creatorEmail.toLowerCase() === currentUserEmail.toLowerCase()
+    );
+    const userOwned = Boolean(userOwnsThis || matchesId || matchesEmail);
+
+    function openEditModal() {
+        setEditTitle(title || "");
+        setEditDescription(description || "");
+        setEditLine(initialLineId || "");
+        setEditStation(initialStationId || "");
+        setModalError("");
+        setShowEditModal(true);
+    }
 
     // Fetch lines when opening modal
     useEffect(() => {
@@ -161,6 +245,37 @@ export default function Report({ id, title, description, lineNumber, lineStation
         }
     }
 
+    async function handleDeleteReport() {
+        if (isDeleting) return;
+
+        const confirmed = window.confirm("Are you sure you want to delete this report?");
+        if (!confirmed) return;
+
+        try {
+            setIsDeleting(true);
+            if (onReportDeleted) {
+                await onReportDeleted(id);
+            } else {
+                const token = localStorage.getItem("token");
+                const response = await fetch(`/api/reports/${id}`, {
+                    method: "DELETE",
+                    headers: {
+                        "Content-Type": "application/json",
+                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    },
+                });
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.message || "Failed to delete report");
+                }
+            }
+        } catch (err) {
+            alert(err.message || "Could not delete report. Try again.");
+        } finally {
+            setIsDeleting(false);
+        }
+    }
+
     const displayLine = typeof lineNumber === 'object' ? lineNumber?.name || lineNumber?.number : (lineNumber || 'Line 1');
     const displayStation = typeof lineStation === 'object' ? lineStation?.name : (lineStation || 'Main Station');
 
@@ -192,6 +307,7 @@ export default function Report({ id, title, description, lineNumber, lineStation
             
             <div className="report-actions">
                 <button 
+                    type="button"
                     className={`btn-like ${hasVoted ? 'voted' : ''}`}
                     onClick={handleStillHappening}
                     disabled={loadingVote || hasVoted}
@@ -211,9 +327,43 @@ export default function Report({ id, title, description, lineNumber, lineStation
                 </button>
 
                 {userOwned && (
-                    <button className="btn secondary full-width" onClick={() => setShowEditModal(true)}>
-                        Edit Report
-                    </button>
+                    <div className="owner-actions">
+                        <button
+                            type="button"
+                            className="btn secondary full-width"
+                            onClick={openEditModal}
+                            disabled={isDeleting}
+                        >
+                            Edit Report
+                        </button>
+
+                        <button
+                            type="button"
+                            className="btn-delete-report"
+                            onClick={handleDeleteReport}
+                            disabled={isDeleting}
+                            aria-label="Delete Report"
+                            title="Delete Report"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                width="18"
+                                height="18"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                <path d="M10 11v6" />
+                                <path d="M14 11v6" />
+                                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                            </svg>
+                            <span>{isDeleting ? "Deleting..." : "Delete"}</span>
+                        </button>
+                    </div>
                 )}
             </div>
 
@@ -223,7 +373,7 @@ export default function Report({ id, title, description, lineNumber, lineStation
                     <div className="modal-content">
                         <div className="modal-header">
                             <h3>Edit Report</h3>
-                            <button className="modal-close-btn" onClick={() => setShowEditModal(false)}>&times;</button>
+                            <button type="button" className="modal-close-btn" onClick={() => setShowEditModal(false)}>&times;</button>
                         </div>
 
                         {modalError && <div className="error-banner">{modalError}</div>}
@@ -386,6 +536,11 @@ export default function Report({ id, title, description, lineNumber, lineStation
                     border-top: 1px solid #E5E5EA;
                     padding-top: 12px;
                 }
+                .owner-actions {
+                    display: flex;
+                    gap: 8px;
+                    width: 100%;
+                }
                 .btn-like {
                     display: flex;
                     align-items: center;
@@ -434,6 +589,29 @@ export default function Report({ id, title, description, lineNumber, lineStation
                     font-size: 14px;
                     border: none;
                     cursor: pointer;
+                }
+                .btn-delete-report {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                    padding: 10px 14px;
+                    border-radius: 10px;
+                    font-weight: 600;
+                    font-size: 14px;
+                    cursor: pointer;
+                    background-color: #FF3B3014;
+                    color: #FF3B30;
+                    border: 1px solid #FF3B3035;
+                    transition: background-color 0.2s ease, opacity 0.2s ease;
+                    flex-shrink: 0;
+                }
+                .btn-delete-report:hover:not(:disabled) {
+                    background-color: #FF3B3026;
+                }
+                .btn-delete-report:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
                 }
                 /* Modal Styling */
                 .modal-overlay {
@@ -555,7 +733,8 @@ export default function Report({ id, title, description, lineNumber, lineStation
                     .report-content { flex-direction: row; align-items: flex-start; gap: 20px; }
                     .report-line-badge { min-width: 70px; text-align: center; }
                     .report-actions { flex-direction: row; justify-content: flex-end; align-items: center; }
-                    .btn-like, .full-width { width: auto; min-width: 180px; }
+                    .owner-actions { width: auto; }
+                    .btn-like, .full-width { width: auto; min-width: 150px; }
                     .form-row-grid { grid-template-columns: 1fr 1fr; }
                 }
             `}</style>
