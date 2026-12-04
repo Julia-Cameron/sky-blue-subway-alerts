@@ -2,9 +2,12 @@ const Report = require('../models/Report');
 const Station = require('../models/Station');
 const Line = require('../models/Line');
 
+<<<<<<< HEAD
 const MAX_DESCRIPTION_LENGTH = 500;
 const isId = (v) => typeof v === 'string' && /^[a-f\d]{24}$/i.test(v);
 
+=======
+>>>>>>> upstream/ndjadi--backend-APIs
 // GET /api/reports - Get active transit reports (newest first)
 exports.getReports = async (req, res) => {
     try {
@@ -37,6 +40,7 @@ exports.getReports = async (req, res) => {
 // POST /api/reports - Create a new delay report
 exports.createReport = async (req, res) => {
     try {
+<<<<<<< HEAD
         const {title, line, station, description } = req.body;
 
         // Say exactly which field is missing instead of one generic message
@@ -55,19 +59,31 @@ exports.createReport = async (req, res) => {
 
         if (description.trim().length > MAX_DESCRIPTION_LENGTH) {
             return res.status(400).json({ message: `Description must be ${MAX_DESCRIPTION_LENGTH} characters or fewer.` });
+=======
+        const { line, station, description } = req.body;
+
+        if (!line || !station || !description) {
+            return res.status(400).json({ message: 'Line, station, and description are required.' });
+>>>>>>> upstream/ndjadi--backend-APIs
         }
 
         // Verify that the station actually belongs to the given line per SB-14
         const validStation = await Station.findOne({ _id: station, line: line });
         if (!validStation) {
+<<<<<<< HEAD
             // Server-side hint for debugging; remove once the seed data is confirmed correct
             console.warn('createReport rejected: station not found on line', { line, station });
+=======
+>>>>>>> upstream/ndjadi--backend-APIs
             return res.status(400).json({ message: 'Selected station does not belong to this line.' });
         }
 
         // Create report: creator counts as the first voter, votes start at 1
         const report = await Report.create({
+<<<<<<< HEAD
             title,
+=======
+>>>>>>> upstream/ndjadi--backend-APIs
             line,
             station,
             description: description.trim(),

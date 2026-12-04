@@ -2,7 +2,10 @@ const mongoose = require('mongoose');
 
 const reportSchema = new mongoose.Schema(
   {
+<<<<<<< HEAD
     title: { type: String, required: true },
+=======
+>>>>>>> upstream/ndjadi--backend-APIs
     line: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Line',

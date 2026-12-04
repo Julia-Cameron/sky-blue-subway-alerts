@@ -1,5 +1,6 @@
 # sky-blue-subway-alerts
 COMP229Group 4 - Sky Blue - Crowdsourced Subway Alerts
+<<<<<<< HEAD
 
 # BACKEND DOCUMENTATION
 🚇 TTC Transit Delay & Alert APIA robust, high-performance Node.js and Express backend service designed to track, manage, and report Toronto Transit Commission (TTC) subway delays, line statuses, and station updates in real time. Built with scalability and security in mind, featuring role-based access control (RBAC), JWT authentication, and rigorous k6 load-testing suites.
@@ -37,3 +38,5 @@ Production Mode:npm start
 📡 API Endpoints OverviewMethodEndpointAccessDescriptionPOST/api/auth/registerPublicRegister a new user accountPOST/api/auth/loginPublicAuthenticate user and return JWTGET/api/transit/linesPublicRetrieve all TTC subway linesGET/api/transit/stationsPublicRetrieve all subway stationsGET/api/reportsPublicGet active transit delay reports feedPOST/api/reportsProtectedCreate a new delay reportPUT/api/reports/:idProtectedUpdate an existing delay reportDEL/api/reports/:idProtectedDelete a delay report🧪 Running Load & Stress TestsMake sure your Express server is running locally on port 3000, then execute your k6 performance scripts via PowerShell or terminal:Run Public Endpoint Load Test (Staged up to 50–1,000 VUs):k6 run loadTest.js
 Run Authenticated CRUD Workflow Stress Test:k6 run authLoadTest.js
 
+=======
+>>>>>>> upstream/ndjadi--backend-APIs
