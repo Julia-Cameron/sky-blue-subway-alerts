@@ -5,8 +5,26 @@ const User = require('../models/User');
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 
+const logAuthError = (action, req, err) => {
+    console.error(`[authController.${action}] ${req.method} ${req.originalUrl}`, {
+        message: err?.message,
+        name: err?.name,
+        code: err?.code,
+        stack: err?.stack,
+    });
+};
+
+const serverErrorResponse = (err) => ({
+    message: 'Something went wrong. Please try again.',
+    ...(process.env.NODE_ENV !== 'production' && { error: err?.message }),
+});
+
 // Function to Generate Tokens
 const signinToken = (user) => {
+    if (!process.env.JWT_SECRET) {
+        throw new Error('Missing required environment variable: JWT_SECRET');
+    }
+
     return jwt.sign(
         { id: user._id, role: user.role },
         process.env.JWT_SECRET,
@@ -14,7 +32,7 @@ const signinToken = (user) => {
     );
 };
 
-// Function to Return Public Data to the Client 
+// Function to Return Public Data to the Client
 const toPublicUser = (user) => ({
     id: user._id,
     name: user.name,
@@ -56,21 +74,20 @@ exports.signup = async (req, res) => {
             email: email.toLowerCase().trim(),
             name,
             password: hashedPassword,
-            role: 'commuter' 
+            role: 'commuter',
         });
 
         return res.status(201).json({
             token: signinToken(saveUser),
-            user: toPublicUser(saveUser)
+            user: toPublicUser(saveUser),
         });
-
     } catch (err) {
         if (err.code === 11000) {
             return res.status(409).json({ message: 'An account with this email already exists' });
         }
 
-        console.error('signup error:', err);
-        return res.status(500).json({ message: 'Something went wrong. Please try again', error: err.message });
+        logAuthError('signup', req, err);
+        return res.status(500).json(serverErrorResponse(err));
     }
 };
 
@@ -90,17 +107,20 @@ exports.signin = async (req, res) => {
 
         if (!user) return res.status(401).json(invalid);
 
+        if (!user.password) {
+            throw new Error(`User ${user._id} has no password hash stored in MongoDB`);
+        }
+
         const matches = await bcrypt.compare(password, user.password);
         if (!matches) return res.status(401).json(invalid);
 
         return res.status(200).json({
             token: signinToken(user),
-            user: toPublicUser(user)
+            user: toPublicUser(user),
         });
-
     } catch (err) {
-        console.error('signin error:', err);
-        return res.status(500).json({ message: 'Something went wrong. Please try again.' });
+        logAuthError('signin', req, err);
+        return res.status(500).json(serverErrorResponse(err));
     }
 };
 
@@ -121,7 +141,7 @@ exports.getMe = async (req, res) => {
             user: toPublicUser(user),
         });
     } catch (err) {
-        console.error('getMe error:', err);
-        return res.status(500).json({ message: 'Something went wrong. Please try again.' });
+        logAuthError('getMe', req, err);
+        return res.status(500).json(serverErrorResponse(err));
     }
 };
