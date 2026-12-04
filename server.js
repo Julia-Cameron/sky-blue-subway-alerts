@@ -65,12 +65,12 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
-const MONGO_URL = process.env.MONGO_URL;
+const MONGO_URL = process.env.MONGO_URI;
 
 let server;
 
 async function startServer() {
-  if (!MONGO_URL) {
+  if (!MONGO_URI) {
     console.error('Missing required environment variable: MONGO_URL');
     process.exit(1);
   }
