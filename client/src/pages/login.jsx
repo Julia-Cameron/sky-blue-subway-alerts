@@ -71,7 +71,7 @@ export default function Login() {
             <div className="login-container">
                 <div className="login-hero-column">
                     <h2 className="text-buffer">Welcome to</h2>
-                    <img className="login-image" src="../../public/loginImage.png" alt="Subway Alerts Logo" />
+                    <img className="login-image" src="/loginImage.png" alt="Subway Alerts Logo" />
                     <h1 className="text-buffer">Subway Alerts</h1>
                     <p className="text-buffer">Sign-in to view the live feed and your reports</p>
                 </div>
