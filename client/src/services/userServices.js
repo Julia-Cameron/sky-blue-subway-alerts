@@ -18,6 +18,17 @@ async function parseResponse(response) {
     }
 }
 
+async function throwUserServiceError(defaultLabel, response, data) {
+    const detail = data?.error || data?.message || defaultLabel;
+    console.error(`[userService] ${defaultLabel} (${response.status} ${response.url}):`, {
+        status: response.status,
+        message: data?.message,
+        error: data?.error,
+        body: data,
+    });
+    throw new Error(data?.error ? `${data.message || defaultLabel}: ${data.error}` : detail);
+}
+
 export const updateProfile = async (profileData) => {
     const response = await fetch(`${API_URL}/users/profile`, {
         method: 'PUT', // or 'PATCH' depending on your backend route
@@ -27,23 +38,25 @@ export const updateProfile = async (profileData) => {
 
     const data = await parseResponse(response);
     if (!response.ok) {
-        throw new Error((data && data.message) || `Failed to update profile (${response.status})`);
+        await throwUserServiceError(`Failed to update profile (${response.status})`, response, data);
     }
 
     return data;
 };
 
-export const deleteUserAccount = async (password) => {
+export const deleteAccount = async (password) => {
     const response = await fetch(`${API_URL}/users/account`, {
         method: 'DELETE',
         headers: getAuthHeaders(),
-        body: JSON.stringify({ password }),
+        body: JSON.stringify(password ? { password } : {}),
     });
 
     const data = await parseResponse(response);
     if (!response.ok) {
-        throw new Error((data && data.message) || `Failed to delete account (${response.status})`);
+        await throwUserServiceError(`Failed to delete account (${response.status})`, response, data);
     }
 
     return data;
 };
+
+export const deleteUserAccount = deleteAccount;
