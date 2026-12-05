@@ -5,6 +5,33 @@ function emitAuthChange() {
     window.dispatchEvent(new Event(AUTH_EVENT));
 }
 
+function persistAuthSession(data, fallbackCredentials = {}) {
+    if (!data) return;
+
+    if (data?.token) {
+        localStorage.setItem('token', data.token);
+    }
+
+    const userObj = data?.user || {
+        _id: data?.userId || data?._id,
+        name: data?.name || data?.username || fallbackCredentials.name || '',
+        email: data?.email || fallbackCredentials.email || '',
+        role: data?.role || 'user',
+    };
+
+    if (userObj._id) localStorage.setItem('userId', userObj._id);
+    if (userObj.role) localStorage.setItem('role', userObj.role);
+    if (userObj.name) localStorage.setItem('userName', userObj.name);
+    if (userObj.email) localStorage.setItem('userEmail', userObj.email);
+    if (userObj._id || userObj.name || userObj.email) {
+        localStorage.setItem('user', JSON.stringify(userObj));
+    }
+
+    if (data?.token) {
+        emitAuthChange();
+    }
+}
+
 export function onAuthChange(callback) {
     window.addEventListener(AUTH_EVENT, callback);
     window.addEventListener('storage', callback);
@@ -63,6 +90,17 @@ async function parseResponseBody(response) {
     }
 }
 
+async function throwApiError(defaultLabel, response, data) {
+    const detail = data?.error || data?.message || defaultLabel;
+    console.error(`[authServices] ${defaultLabel} (${response.status} ${response.url}):`, {
+        status: response.status,
+        message: data?.message,
+        error: data?.error,
+        body: data,
+    });
+    throw new Error(data?.error ? `${data.message || defaultLabel}: ${data.error}` : detail);
+}
+
 export const registerUser = async (userData) => {
     const response = await fetch(`${API_URL}/signup`, {
         method: 'POST',
@@ -72,7 +110,13 @@ export const registerUser = async (userData) => {
 
     const data = await parseResponseBody(response);
     if (!response.ok) {
-        throw new Error((data && data.message) || `Registration Failed (${response.status})`);
+        await throwApiError(`Registration Failed (${response.status})`, response, data);
+    }
+
+    persistAuthSession(data, { name: userData.name, email: userData.email });
+
+    if (!localStorage.getItem('token') && userData?.email && userData?.password) {
+        return logingUser({ email: userData.email, password: userData.password });
     }
 
     return data;
@@ -89,27 +133,14 @@ export const logingUser = async (credentials) => {
     console.log('Full backend response on login:', data);
 
     if (!response.ok) {
-        throw new Error((data && data.message) || `Login Failed (${response.status})`);
+        await throwApiError(`Login Failed (${response.status})`, response, data);
     }
 
-    if (data?.token) {
-        localStorage.setItem('token', data.token);
+    if (!data?.token) {
+        throw new Error('Signed in, but no authentication token was returned.');
     }
 
-    const userObj = data?.user || {
-        _id: data?.userId || data?._id,
-        name: data?.name || data?.username || '',
-        email: data?.email || credentials.email || '',
-        role: data?.role || 'user',
-    };
-
-    if (userObj._id) localStorage.setItem('userId', userObj._id);
-    if (userObj.role) localStorage.setItem('role', userObj.role);
-    if (userObj.name) localStorage.setItem('userName', userObj.name);
-    if (userObj.email) localStorage.setItem('userEmail', userObj.email);
-    localStorage.setItem('user', JSON.stringify(userObj));
-
-    emitAuthChange();
+    persistAuthSession(data, { email: credentials.email });
     return data;
 };
 
