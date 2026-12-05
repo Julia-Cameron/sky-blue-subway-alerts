@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
+const Report = require('../models/Report'); // Adjust path if your model is named differently
 
 // Helper to format user public data
 const toPublicUser = (user) => ({
@@ -96,7 +97,7 @@ exports.updateProfile = async (req, res) => {
     }
 };
 
-// DELETE /api/users/account - Permanently delete authenticated user's account
+// DELETE /api/users/account - Permanently delete authenticated user's account and their reports
 exports.deleteAccount = async (req, res) => {
     try {
         const userId = req.user?.id || req.user?._id;
@@ -121,11 +122,22 @@ exports.deleteAccount = async (req, res) => {
             }
         }
 
+        const reportFilter = {
+            $or: [
+                { createdBy: userId },
+                { userId: userId },
+                { user: userId },
+                { author: userId },
+            ],
+        };
+
+        const deletedReports = await Report.deleteMany(reportFilter);
         await User.findByIdAndDelete(userId);
 
         return res.status(200).json({
             success: true,
-            message: 'Account deleted successfully',
+            message: 'Account and associated reports deleted successfully',
+            deletedReportsCount: deletedReports.deletedCount || 0,
         });
     } catch (err) {
         console.error('[userController.deleteAccount] error:', err);
