@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Report from "../components/Report";
+import { isAuthenticated } from "../services/authServices";
 import { fetchReports, updateReport } from "../services/reportServices";
 
 async function deleteReportRequest(reportId) {
@@ -20,9 +21,23 @@ async function deleteReportRequest(reportId) {
 }
 
 export default function LiveFeed() {
+    const navigate = useNavigate();
+    const location = useLocation();
+
     const [reports, setReports] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [signinPrompt, setSigninPrompt] = useState(null);
+    const [bannerDismissed, setBannerDismissed] = useState(false);
+
+    const routeBanner = location.state?.authBanner;
+    const activeSigninPrompt = !bannerDismissed ? (signinPrompt || routeBanner || null) : null;
+
+    useEffect(() => {
+        if (routeBanner) {
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [routeBanner, location.pathname, navigate]);
 
     useEffect(() => {
         let isMounted = true;
@@ -51,6 +66,21 @@ export default function LiveFeed() {
             isMounted = false;
         };
     }, []);
+
+    const handleAddReportClick = (e) => {
+        e.preventDefault();
+        if (isAuthenticated()) {
+            navigate("/create-report");
+            return;
+        }
+        setBannerDismissed(false);
+        setSigninPrompt("Sign-in to create a Report");
+    };
+
+    const handleDismissPrompt = () => {
+        setBannerDismissed(true);
+        setSigninPrompt(null);
+    };
 
     const handleReportUpdated = async (reportId, updatedData) => {
         try {
@@ -81,6 +111,56 @@ export default function LiveFeed() {
     return (
         <div style={{ position: "relative", minHeight: "100vh", animation: "fadeIn 0.3s ease-out" }}>
             <div style={{ maxWidth: "600px", margin: "0 auto" }}>
+                {activeSigninPrompt && (
+                    <div
+                        role="alert"
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "12px",
+                            padding: "12px 16px",
+                            marginBottom: "14px",
+                            borderRadius: "12px",
+                            backgroundColor: "#007AFF14",
+                            border: "1px solid #007AFF40",
+                            color: "#0051A8",
+                            fontSize: "14px",
+                            fontWeight: "600",
+                        }}
+                    >
+                        <span>{activeSigninPrompt}</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                            <Link
+                                to="/login"
+                                style={{
+                                    color: "#007AFF",
+                                    fontWeight: "700",
+                                    textDecoration: "underline",
+                                }}
+                            >
+                                Sign in
+                            </Link>
+                            <button
+                                type="button"
+                                aria-label="Dismiss message"
+                                onClick={handleDismissPrompt}
+                                style={{
+                                    background: "transparent",
+                                    border: "none",
+                                    color: "inherit",
+                                    fontSize: "16px",
+                                    lineHeight: 1,
+                                    cursor: "pointer",
+                                    padding: "0 4px",
+                                }}
+                            >
+                                ×
+                            </button>
+                        </div>
+                    </div>
+                )}
+
                 {loading && (
                     <div style={{ textAlign: "center", padding: "60px 0" }}>
                         <span
@@ -164,7 +244,11 @@ export default function LiveFeed() {
             </div>
 
             {/* Floating Action Button */}
-            <Link to="/create-report" className="floating-action-btn">
+            <Link
+                to="/create-report"
+                onClick={handleAddReportClick}
+                className="floating-action-btn"
+            >
                 +
             </Link>
 
