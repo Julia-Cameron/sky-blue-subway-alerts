@@ -41,7 +41,7 @@ export default function CreateAccount() {
 
     return (
         <div className="register-page-wrapper">
-            <br></br>
+            <br />
             <div className="registration-container">
                 <div className="register-hero-column">
                     <h1 className='text-buffer'>Join the Community</h1>
@@ -69,7 +69,7 @@ export default function CreateAccount() {
                     </div>
                 )}
 
-                <div className="card register-card-responsive" style={{ width: 'fit-content' }}>
+                <div className="card register-card-responsive">
                     <h2>Create Account</h2>
                     <hr></hr>
                     <form onSubmit={handleSubmit}>
@@ -204,7 +204,7 @@ export default function CreateAccount() {
                     }
                     .register-input-responsive {
                         width: 30vw;
-                        min-width: 240px;
+                        min-width: 280px;
                         max-width: 420px;
                     }
                 }

@@ -37,13 +37,6 @@ export default function Login() {
     return (
         <div className="login-page-wrapper">
             <br />
-            <br />
-            {/* Header Section */}
-            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                <h2 style={{ marginBottom: '8px' }}>Welcome to Subway Alerts</h2>
-
-                <p style={{ color: '#666', margin: 0 }}>Sign-in to view the live feed and your reports</p>
-            </div>
 
             {/* Styled Error Banner */}
             {error && (
