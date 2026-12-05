@@ -198,7 +198,7 @@ export default function CreateAccount() {
                 }
                 @media (min-width: 768px) {
                     .register-card-responsive {
-                        width: 100%;
+                        width: auto;
                         max-width: 480px;
                         min-width: 360px;
                     }
