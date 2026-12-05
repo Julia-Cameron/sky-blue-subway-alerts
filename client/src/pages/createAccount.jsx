@@ -49,12 +49,6 @@ export default function CreateAccount() {
                     <p className='text-buffer'>Help riders stay informed together</p>
                 </div>
 
-                {/* Header Section */}
-                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                    <h2 style={{ marginBottom: '8px' }}>Join the Community</h2>
-                    <p style={{ color: '#666', margin: 0 }}>Help riders stay informed together</p>
-                </div>
-
                 {/* Styled Error Banner */}
                 {error && (
                     <div style={{

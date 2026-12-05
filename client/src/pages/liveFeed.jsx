@@ -132,7 +132,7 @@ export default function LiveFeed() {
                         <span>{activeSigninPrompt}</span>
                         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                             <Link
-                                to="/login"
+                                to="/log-in"
                                 style={{
                                     color: "#007AFF",
                                     fontWeight: "700",
