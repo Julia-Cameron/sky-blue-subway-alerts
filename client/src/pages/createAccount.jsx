@@ -40,10 +40,10 @@ export default function CreateAccount() {
     };
 
     return (
-        <div>
+        <div className="register-page-wrapper">
             <br></br>
             <div className="registration-container">
-                <div style={{ display: 'flex', alignItems: 'center', flexDirection: 'column', width: 'fit-content', textAlign: 'center', marginBottom: '16vh' }}>
+                <div className="register-hero-column">
                     <h1 className='text-buffer'>Join the Community</h1>
                     <img className="registration-image" src="/communityImage.png" alt="Subway Alerts Community Logo" />
                     <p className='text-buffer'>Help riders stay informed together</p>
@@ -51,7 +51,7 @@ export default function CreateAccount() {
 
                 {/* Styled Error Banner */}
                 {error && (
-                    <div style={{
+                    <div className="register-error-banner" style={{
                         width: '100%',
                         maxWidth: '420px',
                         marginBottom: '16px',
@@ -69,13 +69,13 @@ export default function CreateAccount() {
                     </div>
                 )}
 
-                <div className="card" style={{ width: 'fit-content' }}>
+                <div className="card register-card-responsive" style={{ width: 'fit-content' }}>
                     <h2>Create Account</h2>
                     <hr></hr>
                     <form onSubmit={handleSubmit}>
                         <label htmlFor="fullName"><h3>Full Name</h3></label>
                         <input
-                            style={{ width: '30vw' }}
+                            className="register-input-responsive"
                             type="text"
                             id="fullName"
                             name="fullName"
@@ -87,7 +87,7 @@ export default function CreateAccount() {
 
                         <label htmlFor="email"><h3>Email Address</h3></label>
                         <input
-                            style={{ width: '30vw' }}
+                            className="register-input-responsive"
                             type="email"
                             id="email"
                             name="email"
@@ -99,7 +99,7 @@ export default function CreateAccount() {
 
                         <label htmlFor="password"><h3>Password</h3></label>
                         <input
-                            style={{ width: '30vw' }}
+                            className="register-input-responsive"
                             type="password"
                             id="password"
                             name="password"
@@ -111,7 +111,7 @@ export default function CreateAccount() {
 
                         <label htmlFor="confirmPassword"><h3>Confirm Password</h3></label>
                         <input
-                            style={{ width: '30vw' }}
+                            className="register-input-responsive"
                             type="password"
                             id="confirmPassword"
                             name="confirmPassword"
@@ -158,6 +158,57 @@ export default function CreateAccount() {
             </div>
 
             <br></br>
+
+            <style>{`
+                .register-page-wrapper, 
+                .register-page-wrapper * {
+                    box-sizing: border-box;
+                }
+                .register-error-banner {
+                    margin-left: auto;
+                    margin-right: auto;
+                }
+                .registration-container {
+                    display: flex;
+                    flex-wrap: wrap;
+                    justify-content: center;
+                    align-items: center;
+                    gap: 24px;
+                    padding: 0 16px;
+                    max-width: 100%;
+                }
+                .register-hero-column {
+                    display: flex;
+                    align-items: center;
+                    flex-direction: column;
+                    max-width: 100%;
+                    text-align: center;
+                }
+                .registration-image {
+                    max-width: 100%;
+                    height: auto;
+                }
+                .register-card-responsive {
+                    width: 100%;
+                    max-width: 440px;
+                }
+                .register-input-responsive {
+                    width: 100%;
+                    max-width: 100%;
+                }
+                @media (min-width: 768px) {
+                    .register-card-responsive {
+                        width: 100%;
+                        max-width: 480px;
+                        min-width: 360px;
+                    }
+                    .register-input-responsive {
+                        width: 30vw;
+                        min-width: 240px;
+                        max-width: 420px;
+                    }
+                }
+            `}</style>
         </div>
     );
 }
