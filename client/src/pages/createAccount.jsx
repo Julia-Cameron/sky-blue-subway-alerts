@@ -40,7 +40,7 @@ export default function CreateAccount() {
             <div className="registration-container">
                 <div style={{ display: 'flex', alignItems: 'center', flexDirection: 'column', width: 'fit-content', textAlign: 'center', marginBottom: '16vh' }}>
                     <h1 className='text-buffer'>Join the Community</h1>
-                    <img className="registration-image" src="../../public/communityImage.png" alt="Subway Alerts Community Logo" />
+                    <img className="registration-image" src="/communityImage.png" alt="Subway Alerts Community Logo" />
                     <p className='text-buffer'>Help riders stay informed together</p>
                 </div>
 
