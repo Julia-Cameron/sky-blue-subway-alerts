@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { isAuthenticated, logingUser, registerUser } from "../services/authServices";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 export default function CreateAccount() {
     const [name, setName] = useState('');
@@ -11,6 +11,7 @@ export default function CreateAccount() {
     const [loading, setLoading] = useState(false);
 
     const navigate = useNavigate();
+    const location = useLocation();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -42,6 +43,18 @@ export default function CreateAccount() {
     return (
         <div className="register-page-wrapper">
             <br />
+            {location.state?.accountDeleted === true && (
+                <div className="register-success-banner" role="status">
+                    <span>Your account has been deleted successfully.</span>
+                    <button
+                        type="button"
+                        aria-label="Dismiss confirmation"
+                        onClick={() => navigate(location.pathname, { replace: true, state: null })}
+                    >
+                        &times;
+                    </button>
+                </div>
+            )}
             <div className="registration-container">
                 <div className="register-hero-column">
                     <h1 className='text-buffer'>Join the Community</h1>
@@ -167,6 +180,28 @@ export default function CreateAccount() {
                 .register-error-banner {
                     margin-left: auto;
                     margin-right: auto;
+                }
+                .register-success-banner {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    max-width: 420px;
+                    margin: 0 auto 16px;
+                    padding: 10px 14px;
+                    border-radius: 12px;
+                    background: rgba(18, 184, 134, 0.12);
+                    color: #0e9f6e;
+                    border: 1px solid rgba(18, 184, 134, 0.25);
+                    font-size: 0.85rem;
+                    font-weight: 600;
+                }
+                .register-success-banner button {
+                    border: 0;
+                    background: transparent;
+                    color: inherit;
+                    font-size: 1.25rem;
+                    cursor: pointer;
                 }
                 .registration-container {
                     display: flex;
