@@ -82,7 +82,7 @@ function ProfileModalContent({ user, onClose }) {
             await deleteUserAccount(deletePassword);
             await logoutUser();
             onClose();
-            navigate('/create-account');
+            navigate('/create-account', { state: { accountDeleted: true } });
         } catch (err) {
             setDeleteError(err.message || 'Incorrect password or unable to delete account.');
         } finally {
