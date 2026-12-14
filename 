@@ -1,0 +1,39 @@
+[33mcommit f1664c5fbe4e3ff5f22272c0a53f0ee56b1dba0d[m[33m ([m[1;32mmain[m[33m)[m
+Author: Biven-Mwembo <96986425+Biven-Mwembo@users.noreply.github.com>
+Date:   Fri Dec 4 23:06:46 2026 +0200
+
+    Updated files
+
+[1mdiff --git a/backend/.env-example b/backend/.env-example[m
+[1mdeleted file mode 100644[m
+[1mindex 065a8fe..0000000[m
+[1m--- a/backend/.env-example[m
+[1m+++ /dev/null[m
+[36m@@ -1,5 +0,0 @@[m
+[31m-PORT=3000[m
+[31m-MONGO_URL=[m
+[31m-[m
+[31m-JWT_SECRET = tr1nsit_secret_032[m
+[31m-JWT_EXPIRES_IN = 7d[m
+\ No newline at end of file[m
+[1mdiff --git a/backend/package.json b/backend/package.json[m
+[1mindex d1323da..18d432e 100644[m
+[1m--- a/backend/package.json[m
+[1m+++ b/backend/package.json[m
+[36m@@ -1,13 +1,13 @@[m
+ {[m
+   "name": "subways",[m
+   "version": "1.0.0",[m
+[31m-  "main": "index.js",[m
+[32m+[m[32m  "main": "server.js",[m
+   "engines": {[m
+     "node": ">=20.0.0"[m
+   },[m
+   "scripts": {[m
+[31m-    "start": "node index.js",[m
+[31m-    "dev": "nodemon index.js",[m
+[32m+[m[32m    "start": "node server.js",[m
+[32m+[m[32m    "dev": "nodemon server.js",[m
+     "test": "echo \"Error: no test specified\" && exit 1"[m
+   },[m
+   "author": "",[m
