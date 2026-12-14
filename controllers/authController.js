@@ -145,3 +145,16 @@ exports.getMe = async (req, res) => {
         return res.status(500).json(serverErrorResponse(err));
     }
 };
+
+// POST /api/auth/signout - Acknowledge sign-out (client clears stored token)
+exports.signout = async (req, res) => {
+    try {
+        return res.status(200).json({
+            success: true,
+            message: 'Signed out successfully.',
+        });
+    } catch (err) {
+        logAuthError('signout', req, err);
+        return res.status(500).json(serverErrorResponse(err));
+    }
+};
