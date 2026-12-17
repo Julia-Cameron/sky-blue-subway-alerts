@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLocation, useNavigate } from "react-router-dom";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
 
 export default function EditReport() {
     // Used to auto-populate the form fields with the report's data passed as state from the LiveFeed page
@@ -14,6 +15,7 @@ export default function EditReport() {
     const [description, setDescription] = useState(reportData.description || "");
     const [lineNumber, setLineNumber] = useState(reportData.lineNumber || "");
     const [lineStation, setLineStation] = useState(reportData.lineStation || "");
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     function handleSaveChanges() {
         e.preventDefault();
@@ -23,11 +25,9 @@ export default function EditReport() {
     };
 
     function handleDeleteReport() {
-        const decision = confirm("Are you sure you want to delete your report?");
-        if (decision) {
-            // INSERT BACKEND DELETE METHOD HERE
-            navigate("/");
-        }
+        // INSERT BACKEND DELETE METHOD HERE
+        setShowDeleteConfirm(false);
+        navigate("/");
     }
 
     return (
@@ -72,7 +72,15 @@ export default function EditReport() {
                 </form>
                 <Link to="/"><button className="btn secondary" style={{ display: 'block', margin: '16px auto', width: '30vw' }}>Cancel Edits</button></Link>
                 {/* Delete button that allows the user to delete the report and return to the live feed page */}
-                <button type="button" onClick={handleDeleteReport} className="btn delete" style={{ display: 'block', margin: '16px auto', width: '30vw' }}>Delete Report</button>
+                <button type="button" onClick={() => setShowDeleteConfirm(true)} className="btn delete" style={{ display: 'block', margin: '16px auto', width: '30vw' }}>Delete Report</button>
+                <ConfirmDialog
+                    open={showDeleteConfirm}
+                    title="Delete this report?"
+                    message="This will permanently remove your report. This can't be undone."
+                    confirmLabel="Delete Report"
+                    onConfirm={handleDeleteReport}
+                    onCancel={() => setShowDeleteConfirm(false)}
+                />
             </div>
             <p style={{ margin: '16px auto', width: 'fit-content' }}>Share accurate and respectful updates. Do not include personal information.</p>
         </div>

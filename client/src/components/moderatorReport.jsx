@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 
 export default function ModeratorReport({
     report,
@@ -38,6 +39,7 @@ export default function ModeratorReport({
     const [resolved, setResolved] = useState(isAlreadyResolved ? "Resolved" : "Active");
     const [visible, setVisible] = useState(true);
     const [busy, setBusy] = useState(false);
+    const [confirmAction, setConfirmAction] = useState(null); // "resolve" | "delete" | null
 
     const isResolved = resolved === "Resolved";
 
@@ -54,13 +56,12 @@ export default function ModeratorReport({
             alert(err.message || "Failed to mark report as resolved.");
         } finally {
             setBusy(false);
+            setConfirmAction(null);
         }
     }
 
     async function handleDelete() {
         if (busy) return;
-        const decision = window.confirm("Are you sure you want to delete this report?");
-        if (!decision) return;
 
         setBusy(true);
         try {
@@ -72,6 +73,7 @@ export default function ModeratorReport({
             alert(err.message || "Failed to delete report.");
         } finally {
             setBusy(false);
+            setConfirmAction(null);
         }
     }
 
@@ -111,7 +113,7 @@ export default function ModeratorReport({
                         <button
                             type="button"
                             className={`mod-btn resolve ${isResolved ? "done" : ""}`}
-                            onClick={handleResolved}
+                            onClick={() => setConfirmAction("resolve")}
                             disabled={busy || isResolved}
                         >
                             {isResolved ? "Resolved" : busy ? "Updating..." : "Mark Resolved"}
@@ -120,7 +122,7 @@ export default function ModeratorReport({
                         <button
                             type="button"
                             className="mod-btn delete-action"
-                            onClick={handleDelete}
+                            onClick={() => setConfirmAction("delete")}
                             disabled={busy}
                         >
                             {busy && !isResolved ? "Deleting..." : "Delete Report"}
@@ -128,6 +130,26 @@ export default function ModeratorReport({
                     </div>
                 </div>
             </article>
+
+            <ConfirmDialog
+                open={confirmAction === "delete"}
+                title="Delete this report?"
+                message="This will permanently remove the report from the live feed. This can't be undone."
+                confirmLabel={busy ? "Deleting..." : "Delete Report"}
+                busy={busy}
+                onConfirm={handleDelete}
+                onCancel={() => setConfirmAction(null)}
+            />
+            <ConfirmDialog
+                open={confirmAction === "resolve"}
+                tone="primary"
+                title="Mark as resolved?"
+                message="The report will be marked Resolved and removed from the live feed."
+                confirmLabel={busy ? "Updating..." : "Mark Resolved"}
+                busy={busy}
+                onConfirm={handleResolved}
+                onCancel={() => setConfirmAction(null)}
+            />
 
             <style>{`
                 .mod-card-wrap,

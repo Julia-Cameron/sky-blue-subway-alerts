@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { voteOnReport, fetchLines, fetchStationsByLine } from "../services/reportServices";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 
 function decodeJwtPayload(token) {
     try {
@@ -100,6 +101,7 @@ export default function Report({
     const [stillHappening, setStillHappening] = useState(confirmedCount || 0);
     const [loadingVote, setLoadingVote] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     
     // Modal & Edit state
     const [showEditModal, setShowEditModal] = useState(false);
@@ -248,9 +250,6 @@ export default function Report({
     async function handleDeleteReport() {
         if (isDeleting) return;
 
-        const confirmed = window.confirm("Are you sure you want to delete this report?");
-        if (!confirmed) return;
-
         try {
             setIsDeleting(true);
             if (onReportDeleted) {
@@ -273,6 +272,7 @@ export default function Report({
             alert(err.message || "Could not delete report. Try again.");
         } finally {
             setIsDeleting(false);
+            setShowDeleteConfirm(false);
         }
     }
 
@@ -343,7 +343,7 @@ export default function Report({
                         <button
                             type="button"
                             className="btn-delete-report"
-                            onClick={handleDeleteReport}
+                            onClick={() => setShowDeleteConfirm(true)}
                             disabled={isDeleting}
                             aria-label="Delete Report"
                             title="Delete Report"
@@ -369,6 +369,16 @@ export default function Report({
                     </div>
                 )}
             </div>
+
+            <ConfirmDialog
+                open={showDeleteConfirm}
+                title="Delete this report?"
+                message="This will permanently remove your report from the live feed. This can't be undone."
+                confirmLabel={isDeleting ? "Deleting..." : "Delete Report"}
+                busy={isDeleting}
+                onConfirm={handleDeleteReport}
+                onCancel={() => setShowDeleteConfirm(false)}
+            />
 
             {/* Edit Report Modal */}
             {showEditModal && (

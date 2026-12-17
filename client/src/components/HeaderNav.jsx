@@ -9,6 +9,7 @@ import {
 } from '../services/authServices.js';
 import { LoginIcon, RegisterIcon, LiveFeedIcon, ModeratorIcon, SignOutIcon } from './Icons';
 import MyProfile from './MyProfile.jsx';
+import ConfirmDialog from './ConfirmDialog.jsx';
 
 const PAGE_TITLES = {
     "/": "",
@@ -45,6 +46,7 @@ export default function HeaderNav() {
 
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isSigningOut, setIsSigningOut] = useState(false);
+    const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
 
     const location = useLocation();
     const navigate = useNavigate();
@@ -53,13 +55,13 @@ export default function HeaderNav() {
     const displayName = user?.name || user?.username || user?.email || "User";
 
     async function signOut() {
-        const decision = window.confirm("Are you sure you want to sign-out?");
-        if (!decision || isSigningOut) return;
+        if (isSigningOut) return;
 
         setIsSigningOut(true);
         try {
             await logoutUser();
         } finally {
+            setShowSignOutConfirm(false);
             setIsProfileOpen(false);
             setIsSigningOut(false);
             navigate("/log-in");
@@ -98,7 +100,7 @@ export default function HeaderNav() {
 
                         <button
                             type="button"
-                            onClick={signOut}
+                            onClick={() => setShowSignOutConfirm(true)}
                             disabled={isSigningOut}
                             className="header-action-btn header-signout-btn"
                         >
@@ -126,6 +128,16 @@ export default function HeaderNav() {
             <MyProfile
                 isOpen={isProfileOpen}
                 onClose={() => setIsProfileOpen(false)}
+            />
+
+            <ConfirmDialog
+                open={showSignOutConfirm}
+                title="Sign out?"
+                message="Are you sure you want to sign out of your account?"
+                confirmLabel={isSigningOut ? "Signing out..." : "Sign out"}
+                busy={isSigningOut}
+                onConfirm={signOut}
+                onCancel={() => setShowSignOutConfirm(false)}
             />
 
             <style>{`
