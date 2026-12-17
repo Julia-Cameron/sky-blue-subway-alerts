@@ -11,7 +11,7 @@ import ModeratorView from './src/pages/moderatorView.jsx';
 
 const MainRouter = () => {
     return ( 
-        <div style={{backgroundImage: 'url(./public/background.svg)', backgroundSize: 'cover', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', minHeight: '100vh'}}>
+        <div style={{backgroundImage: 'url(/background.svg)', backgroundSize: 'cover', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', minHeight: '100vh'}}>
             <HeaderNav />
             <Routes>
                 {/* Public Routes */}
