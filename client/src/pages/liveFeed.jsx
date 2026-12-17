@@ -83,31 +83,21 @@ export default function LiveFeed() {
     };
 
     const handleReportUpdated = async (reportId, updatedData) => {
-        try {
-            const result = await updateReport(reportId, updatedData);
-            // Prefer the server's populated report so line/station show names, not raw ids
-            const savedReport = result?.report;
-            setReports((prevReports) =>
-                prevReports.map((rep) =>
-                    rep._id === reportId ? { ...rep, ...updatedData, ...savedReport } : rep
-                )
-            );
-        } catch (err) {
-            alert(err.message || "Failed to update report");
-            throw err;
-        }
+        const result = await updateReport(reportId, updatedData);
+        // Prefer the server's populated report so line/station show names, not raw ids
+        const savedReport = result?.report;
+        setReports((prevReports) =>
+            prevReports.map((rep) =>
+                rep._id === reportId ? { ...rep, ...updatedData, ...savedReport } : rep
+            )
+        );
     };
 
     const handleReportDeleted = async (reportId) => {
-        try {
-            await deleteReportRequest(reportId);
-            setReports((prevReports) =>
-                prevReports.filter((rep) => (rep._id || rep.id) !== reportId)
-            );
-        } catch (err) {
-            alert(err.message || "Failed to delete report");
-            throw err;
-        }
+        await deleteReportRequest(reportId);
+        setReports((prevReports) =>
+            prevReports.filter((rep) => (rep._id || rep.id) !== reportId)
+        );
     };
 
     return (

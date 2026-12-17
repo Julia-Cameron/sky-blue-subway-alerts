@@ -11,16 +11,18 @@ export default function ConfirmDialog({
     cancelLabel = "Cancel",
     tone = "danger",
     icon,
+    hideCancel = false, // single-button notice instead of a confirmation
     busy = false,
     onConfirm,
     onCancel,
 }) {
     const cancelRef = useRef(null);
+    const confirmRef = useRef(null);
 
     useEffect(() => {
         if (!open) return undefined;
 
-        cancelRef.current?.focus();
+        (cancelRef.current || confirmRef.current)?.focus();
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
 
@@ -65,6 +67,12 @@ export default function ConfirmDialog({
                             <polyline points="16 17 21 12 16 7" />
                             <line x1="21" y1="12" x2="9" y2="12" />
                         </svg>
+                    ) : icon === "signin" ? (
+                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#007AFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                            <polyline points="10 17 15 12 10 7" />
+                            <line x1="15" y1="12" x2="3" y2="12" />
+                        </svg>
                     ) : (
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#007AFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="10" />
@@ -78,21 +86,24 @@ export default function ConfirmDialog({
                 <div className="confirm-actions">
                     <button
                         type="button"
+                        ref={confirmRef}
                         className={`confirm-btn ${isDanger ? "confirm-btn-danger" : "confirm-btn-primary"}`}
                         onClick={onConfirm}
                         disabled={busy}
                     >
                         {confirmLabel}
                     </button>
-                    <button
-                        type="button"
-                        ref={cancelRef}
-                        className="confirm-btn confirm-btn-cancel"
-                        onClick={onCancel}
-                        disabled={busy}
-                    >
-                        {cancelLabel}
-                    </button>
+                    {!hideCancel && (
+                        <button
+                            type="button"
+                            ref={cancelRef}
+                            className="confirm-btn confirm-btn-cancel"
+                            onClick={onCancel}
+                            disabled={busy}
+                        >
+                            {cancelLabel}
+                        </button>
+                    )}
                 </div>
             </div>
 

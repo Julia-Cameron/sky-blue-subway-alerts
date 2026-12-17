@@ -40,6 +40,7 @@ export default function ModeratorReport({
     const [visible, setVisible] = useState(true);
     const [busy, setBusy] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null); // "resolve" | "delete" | null
+    const [errorMessage, setErrorMessage] = useState("");
 
     const isResolved = resolved === "Resolved";
 
@@ -53,7 +54,7 @@ export default function ModeratorReport({
             }
             setResolved("Resolved");
         } catch (err) {
-            alert(err.message || "Failed to mark report as resolved.");
+            setErrorMessage(err.message || "Failed to mark report as resolved.");
         } finally {
             setBusy(false);
             setConfirmAction(null);
@@ -70,7 +71,7 @@ export default function ModeratorReport({
             }
             setVisible(false);
         } catch (err) {
-            alert(err.message || "Failed to delete report.");
+            setErrorMessage(err.message || "Failed to delete report.");
         } finally {
             setBusy(false);
             setConfirmAction(null);
@@ -131,6 +132,15 @@ export default function ModeratorReport({
                 </div>
             </article>
 
+            <ConfirmDialog
+                open={Boolean(errorMessage)}
+                title="Something went wrong"
+                message={errorMessage}
+                confirmLabel="OK"
+                hideCancel
+                onConfirm={() => setErrorMessage("")}
+                onCancel={() => setErrorMessage("")}
+            />
             <ConfirmDialog
                 open={confirmAction === "delete"}
                 title="Delete this report?"

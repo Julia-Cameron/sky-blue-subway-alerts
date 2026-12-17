@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { voteOnReport, fetchLines, fetchStationsByLine } from "../services/reportServices";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 
@@ -102,6 +103,18 @@ export default function Report({
     const [loadingVote, setLoadingVote] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [notice, setNotice] = useState(null);
+    const navigate = useNavigate();
+
+    // Guests and expired sessions get a friendly sign-in prompt instead of a browser alert
+    function showError(err, fallback) {
+        const message = err?.message || fallback;
+        if (!err || !localStorage.getItem("token") || /token|not authorized/i.test(message)) {
+            setNotice({ signIn: true });
+        } else {
+            setNotice({ title: "Something went wrong", message });
+        }
+    }
     
     // Modal & Edit state
     const [showEditModal, setShowEditModal] = useState(false);
@@ -213,13 +226,18 @@ export default function Report({
     async function handleStillHappening() {
         if (loadingVote || hasVoted) return;
 
+        if (!localStorage.getItem("token")) {
+            showError(null);
+            return;
+        }
+
         try {
             setLoadingVote(true);
             const result = await voteOnReport(id);
             setStillHappening(result.votes);
             setHasVoted(true);
         } catch (err) {
-            alert(err.message || "Could not record vote. Try again.");
+            showError(err, "Could not record vote. Try again.");
         } finally {
             setLoadingVote(false);
         }
@@ -269,7 +287,7 @@ export default function Report({
                 }
             }
         } catch (err) {
-            alert(err.message || "Could not delete report. Try again.");
+            showError(err, "Could not delete report. Try again.");
         } finally {
             setIsDeleting(false);
             setShowDeleteConfirm(false);
@@ -378,6 +396,27 @@ export default function Report({
                 busy={isDeleting}
                 onConfirm={handleDeleteReport}
                 onCancel={() => setShowDeleteConfirm(false)}
+            />
+
+            <ConfirmDialog
+                open={Boolean(notice)}
+                tone={notice?.signIn ? "primary" : "danger"}
+                icon={notice?.signIn ? "signin" : undefined}
+                title={notice?.signIn ? "Sign in required" : notice?.title}
+                message={
+                    notice?.signIn
+                        ? "Please sign in or create an account to vote on or manage reports."
+                        : notice?.message
+                }
+                confirmLabel={notice?.signIn ? "Sign in" : "OK"}
+                cancelLabel="Not now"
+                hideCancel={!notice?.signIn}
+                onConfirm={() => {
+                    const goToSignIn = notice?.signIn;
+                    setNotice(null);
+                    if (goToSignIn) navigate("/log-in");
+                }}
+                onCancel={() => setNotice(null)}
             />
 
             {/* Edit Report Modal */}
