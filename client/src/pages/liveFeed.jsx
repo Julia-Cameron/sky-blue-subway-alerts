@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Report from "../components/Report";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import { isAuthenticated } from "../services/authServices";
 import { fetchReports, updateReport } from "../services/reportServices";
 
@@ -27,11 +28,11 @@ export default function LiveFeed() {
     const [reports, setReports] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [signinPrompt, setSigninPrompt] = useState(null);
+    const [showSignInDialog, setShowSignInDialog] = useState(false);
     const [bannerDismissed, setBannerDismissed] = useState(false);
 
     const routeBanner = location.state?.authBanner;
-    const activeSigninPrompt = !bannerDismissed ? (signinPrompt || routeBanner || null) : null;
+    const activeSigninPrompt = !bannerDismissed ? (routeBanner || null) : null;
 
     useEffect(() => {
         if (routeBanner) {
@@ -73,13 +74,11 @@ export default function LiveFeed() {
             navigate("/create-report");
             return;
         }
-        setBannerDismissed(false);
-        setSigninPrompt("Sign-in to create a Report");
+        setShowSignInDialog(true);
     };
 
     const handleDismissPrompt = () => {
         setBannerDismissed(true);
-        setSigninPrompt(null);
     };
 
     const handleReportUpdated = async (reportId, updatedData) => {
@@ -243,6 +242,21 @@ export default function LiveFeed() {
             >
                 +
             </Link>
+
+            <ConfirmDialog
+                open={showSignInDialog}
+                tone="primary"
+                icon="signin"
+                title="Sign in required"
+                message="Please sign in or create an account to create a report."
+                confirmLabel="Sign in"
+                cancelLabel="Not now"
+                onConfirm={() => {
+                    setShowSignInDialog(false);
+                    navigate("/log-in");
+                }}
+                onCancel={() => setShowSignInDialog(false)}
+            />
 
             <style>{`
                 .floating-action-btn {
