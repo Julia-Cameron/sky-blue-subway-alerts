@@ -132,9 +132,12 @@ export default function HeaderNav() {
 
             <ConfirmDialog
                 open={showSignOutConfirm}
+                tone="primary"
+                icon="signout"
                 title="Sign out?"
-                message="Are you sure you want to sign out of your account?"
+                message="You'll need to sign in again to create or edit reports."
                 confirmLabel={isSigningOut ? "Signing out..." : "Sign out"}
+                cancelLabel="Stay signed in"
                 busy={isSigningOut}
                 onConfirm={signOut}
                 onCancel={() => setShowSignOutConfirm(false)}
