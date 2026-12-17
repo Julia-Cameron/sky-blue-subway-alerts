@@ -104,6 +104,7 @@ export default function Report({
     const [isDeleting, setIsDeleting] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [notice, setNotice] = useState(null);
+    const [showUpdatedDialog, setShowUpdatedDialog] = useState(false);
     const navigate = useNavigate();
 
     // Guests and expired sessions get a friendly sign-in prompt instead of a browser alert
@@ -257,7 +258,7 @@ export default function Report({
                     station: editStation
                 });
             }
-            setShowEditModal(false);
+            setShowUpdatedDialog(true);
         } catch (err) {
             setModalError(err.message || "Failed to update report");
         } finally {
@@ -417,6 +418,21 @@ export default function Report({
                     if (goToSignIn) navigate("/log-in");
                 }}
                 onCancel={() => setNotice(null)}
+            />
+
+            <ConfirmDialog
+                open={showUpdatedDialog}
+                tone="primary"
+                icon="success"
+                title="Report updated"
+                message="Your changes have been saved successfully."
+                confirmLabel="Return to Live Feed"
+                cancelLabel="Keep Editing"
+                onConfirm={() => {
+                    setShowUpdatedDialog(false);
+                    setShowEditModal(false);
+                }}
+                onCancel={() => setShowUpdatedDialog(false)}
             />
 
             {/* Edit Report Modal */}
