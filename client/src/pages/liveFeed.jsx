@@ -84,10 +84,12 @@ export default function LiveFeed() {
 
     const handleReportUpdated = async (reportId, updatedData) => {
         try {
-            await updateReport(reportId, updatedData);
+            const result = await updateReport(reportId, updatedData);
+            // Prefer the server's populated report so line/station show names, not raw ids
+            const savedReport = result?.report;
             setReports((prevReports) =>
                 prevReports.map((rep) =>
-                    rep._id === reportId ? { ...rep, ...updatedData } : rep
+                    rep._id === reportId ? { ...rep, ...updatedData, ...savedReport } : rep
                 )
             );
         } catch (err) {
