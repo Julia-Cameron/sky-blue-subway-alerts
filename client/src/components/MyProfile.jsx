@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getCurrentUser, updateStoredUser, logoutUser } from '../services/authServices';
 import { updateProfile, deleteUserAccount } from '../services/userServices';
+import ConfirmDialog from './ConfirmDialog.jsx';
 
 function ProfileModalContent({ user, onClose }) {
     const navigate = useNavigate();
@@ -11,7 +12,7 @@ function ProfileModalContent({ user, onClose }) {
 
     const [isSaving, setIsSaving] = useState(false);
     const [profileError, setProfileError] = useState('');
-    const [profileSuccess, setProfileSuccess] = useState('');
+    const [showSavedDialog, setShowSavedDialog] = useState(false);
 
     const [isDeleting, setIsDeleting] = useState(false);
     const [isDeletingSubmit, setIsDeletingSubmit] = useState(false);
@@ -22,7 +23,7 @@ function ProfileModalContent({ user, onClose }) {
         document.body.style.overflow = 'hidden';
 
         const handleKeyDown = (e) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Escape' && !document.querySelector('.confirm-overlay')) onClose();
         };
         window.addEventListener('keydown', handleKeyDown);
 
@@ -49,7 +50,6 @@ function ProfileModalContent({ user, onClose }) {
 
         setIsSaving(true);
         setProfileError('');
-        setProfileSuccess('');
 
         try {
             const payload = { name: trimmedName, email: trimmedEmail };
@@ -57,10 +57,7 @@ function ProfileModalContent({ user, onClose }) {
             const updatedUserData = updatedResponse?.user || updatedResponse || payload;
 
             updateStoredUser(updatedUserData);
-            setProfileSuccess('Profile updated successfully.');
-            setTimeout(() => {
-                onClose();
-            }, 600);
+            setShowSavedDialog(true);
         } catch (err) {
             setProfileError(err.message || 'Could not update profile.');
         } finally {
@@ -151,11 +148,6 @@ function ProfileModalContent({ user, onClose }) {
                             {profileError}
                         </div>
                     )}
-                    {profileSuccess && (
-                        <div className="profile-alert success" role="status">
-                            {profileSuccess}
-                        </div>
-                    )}
 
                     <div className="profile-form-actions">
                         <button
@@ -236,6 +228,21 @@ function ProfileModalContent({ user, onClose }) {
                     )}
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={showSavedDialog}
+                tone="primary"
+                icon="success"
+                title="Profile updated"
+                message="Your account information has been saved successfully."
+                confirmLabel="Go back"
+                cancelLabel="Keep editing"
+                onConfirm={() => {
+                    setShowSavedDialog(false);
+                    onClose();
+                }}
+                onCancel={() => setShowSavedDialog(false)}
+            />
 
             <style>{`
                 .profile-modal-backdrop,

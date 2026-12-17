@@ -54,7 +54,7 @@ export default function ConfirmDialog({
                 aria-describedby="confirm-message"
                 onClick={(e) => e.stopPropagation()}
             >
-                <div className={`confirm-icon ${isDanger ? "is-danger" : "is-primary"}`}>
+                <div className={`confirm-icon ${isDanger ? "is-danger" : icon === "success" ? "is-success" : "is-primary"}`}>
                     {isDanger ? (
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FF3B30" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
@@ -66,6 +66,10 @@ export default function ConfirmDialog({
                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                             <polyline points="16 17 21 12 16 7" />
                             <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                    ) : icon === "success" ? (
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#34C759" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12" />
                         </svg>
                     ) : icon === "signin" ? (
                         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#007AFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -115,7 +119,7 @@ export default function ConfirmDialog({
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    z-index: 2000;
+                    z-index: 3000;
                     padding: 20px;
                     animation: confirmFadeIn 0.2s ease-out;
                 }
@@ -142,6 +146,7 @@ export default function ConfirmDialog({
                 }
                 .confirm-icon.is-danger { background-color: rgba(255, 59, 48, 0.12); }
                 .confirm-icon.is-primary { background-color: rgba(0, 122, 255, 0.12); }
+                .confirm-icon.is-success { background-color: rgba(52, 199, 89, 0.12); }
                 .confirm-heading {
                     margin: 0 0 8px 0;
                     font-size: 20px;
