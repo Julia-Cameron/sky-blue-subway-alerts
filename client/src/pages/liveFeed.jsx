@@ -101,7 +101,7 @@ export default function LiveFeed() {
 
     return (
         <div style={{ position: "relative", minHeight: "100vh", animation: "fadeIn 0.3s ease-out" }}>
-            <div style={{ maxWidth: "600px", margin: "0 auto" }}>
+            <div style={{ maxWidth: "600px", margin: "0 auto", paddingTop: "24px" }}>
                 {activeSigninPrompt && (
                     <div
                         role="alert"
